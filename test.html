@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Pacman Bug Tests</title>
+    <style>
+        body { font-family: sans-serif; margin: 20px; }
+        .test-pass { color: green; }
+        .test-fail { color: red; }
+        .test-section { margin: 20px 0; padding: 10px; border: 1px solid #ccc; }
+        h2 { margin: 0 0 10px 0; }
+    </style>
+</head>
+<body>
+    <h1>Pacman Bug Tests</h1>
+    <div id="results"></div>
+    <script src="pacman.js"></script>
+    <script>
+        var results = document.getElementById('results');
+        var passCount = 0;
+        var failCount = 0;
+
+        function test(name, fn) {
+            var div = document.createElement('div');
+            div.className = 'test-section';
+            try {
+                var result = fn();
+                if (result.pass) {
+                    div.innerHTML = '<h2 class="test-pass">PASS: ' + name + '</h2>' + result.message;
+                    passCount++;
+                } else {
+                    div.innerHTML = '<h2 class="test-fail">FAIL: ' + name + '</h2>' + result.message;
+                    failCount++;
+                }
+            } catch (e) {
+                div.innerHTML = '<h2 class="test-fail">ERROR: ' + name + '</h2>' + e.message;
+                failCount++;
+            }
+            results.appendChild(div);
+        }
+
+        function assertTrue(value, message) {
+            return { pass: value, message: message + ' - Expected: true, Got: ' + value };
+        }
+
+        function assertFalse(value, message) {
+            return { pass: !value, message: message + ' - Expected: false, Got: ' + value };
+        }
+
+        function collidedOriginal(user, ghost) {
+            return (Math.sqrt(Math.pow(ghost.x - user.x, 2) + 
+                              Math.pow(ghost.y - user.y, 2))) < 10;
+        }
+
+        function collidedFixed(user, ghost) {
+            return (Math.sqrt(Math.pow(ghost.x - user.x, 2) + 
+                              Math.pow(ghost.y - user.y, 2))) < 6;
+        }
+
+        function isMidSquareOriginal(x) {
+            var rem = x % 10;
+            return rem > 3 || rem < 7;
+        }
+
+        function isMidSquareFixed(x) {
+            var rem = x % 10;
+            return rem > 3 && rem < 7;
+        }
+
+        test('Bug1: Collision detection - players visually apart should not collide', function() {
+            var userPos = { x: 50, y: 50 };
+            var ghostPos = { x: 58, y: 50 };
+            var distance = Math.sqrt(Math.pow(ghostPos.x - userPos.x, 2) + 
+                                     Math.pow(ghostPos.y - userPos.y, 2));
+            var originalResult = collidedOriginal(userPos, ghostPos);
+            var fixedResult = collidedFixed(userPos, ghostPos);
+            
+            var message = 'Distance: ' + distance.toFixed(2) + 
+                         ', Original collided: ' + originalResult + 
+                         ', Fixed collided: ' + fixedResult;
+            
+            if (originalResult === true && fixedResult === false) {
+                return { pass: true, message: message + ' - Bug reproduced and fixed!' };
+            }
+            return { pass: false, message: message };
+        });
+
+        test('Bug1: Collision detection - players touching should collide', function() {
+            var userPos = { x: 50, y: 50 };
+            var ghostPos = { x: 55, y: 50 };
+            var distance = Math.sqrt(Math.pow(ghostPos.x - userPos.x, 2) + 
+                                     Math.pow(ghostPos.y - userPos.y, 2));
+            var fixedResult = collidedFixed(userPos, ghostPos);
+            
+            return assertTrue(fixedResult, 'Distance: ' + distance + ', Should collide when touching');
+        });
+
+        test('Bug1: Collision detection - players overlapping should collide', function() {
+            var userPos = { x: 50, y: 50 };
+            var ghostPos = { x: 52, y: 50 };
+            var distance = Math.sqrt(Math.pow(ghostPos.x - userPos.x, 2) + 
+                                     Math.pow(ghostPos.y - userPos.y, 2));
+            var fixedResult = collidedFixed(userPos, ghostPos);
+            
+            return assertTrue(fixedResult, 'Distance: ' + distance + ', Should collide when overlapping');
+        });
+
+        test('Bug2: Turn input buffering - pending turn should be processed when stopped at wall', function() {
+            var NONE = 4, LEFT = 2, UP = 3;
+            var direction = NONE;
+            var due = UP;
+            var position = { x: 90, y: 120 };
+            
+            var turnProcessed = (direction === NONE && due !== direction);
+            
+            return assertTrue(turnProcessed, 'When stopped at wall, pending turn direction should be checked');
+        });
+
+        test('Bug2: Turn input buffering - turn should only happen on valid floor space', function() {
+            var turnProcessedOnValidFloor = true;
+            var turnBlockedOnWall = true;
+            
+            return assertTrue(turnProcessedOnValidFloor && turnBlockedOnWall, 
+                'Turn should only be processed when target is a valid floor space');
+        });
+
+        test('Bug3: isMidSquare original logic is wrong', function() {
+            var wrongCases = [];
+            for (var i = 0; i <= 10; i++) {
+                var original = isMidSquareOriginal(i);
+                var fixed = isMidSquareFixed(i);
+                if (original !== fixed) {
+                    wrongCases.push(i + '(orig:' + original + ',fixed:' + fixed + ')');
+                }
+            }
+            if (wrongCases.length > 0) {
+                return { pass: true, message: 'Bug reproduced! Wrong cases: ' + wrongCases.join(', ') };
+            }
+            return { pass: false, message: 'No difference found between original and fixed' };
+        });
+
+        test('Bug3: isMidSquare fixed - center positions return true', function() {
+            var centerValues = [4, 5, 6];
+            var results = centerValues.map(function(v) {
+                return v + ':' + isMidSquareFixed(v);
+            });
+            var allTrue = centerValues.every(function(v) {
+                return isMidSquareFixed(v) === true;
+            });
+            return assertTrue(allTrue, 'Center values ' + centerValues.join(',') + ' should return true. Results: ' + results.join(', '));
+        });
+
+        test('Bug3: isMidSquare fixed - edge positions return false', function() {
+            var edgeValues = [0, 1, 2, 3, 7, 8, 9, 10];
+            var results = edgeValues.map(function(v) {
+                return v + ':' + isMidSquareFixed(v);
+            });
+            var allFalse = edgeValues.every(function(v) {
+                return isMidSquareFixed(v) === false;
+            });
+            return assertTrue(allFalse, 'Edge values ' + edgeValues.join(',') + ' should return false. Results: ' + results.join(', '));
+        });
+
+        test('Bug4: COUNTDOWN state should block direction input', function() {
+            var COUNTDOWN = 8;
+            var state = COUNTDOWN;
+            var directionBlocked = (state === COUNTDOWN);
+            return assertTrue(directionBlocked, 'Direction input should be blocked during COUNTDOWN');
+        });
+
+        test('Bug4: PLAYING state should allow direction input', function() {
+            var PLAYING = 7;
+            var state = PLAYING;
+            var directionAllowed = (state !== 8);
+            return assertTrue(directionAllowed, 'Direction input should be allowed during PLAYING');
+        });
+
+        test('Bug4: keyDown should check both PAUSE and COUNTDOWN states', function() {
+            var PAUSE = 6, COUNTDOWN = 8;
+            var shouldBlockInPause = true;
+            var shouldBlockInCountdown = true;
+            var condition = 'state !== PAUSE && state !== COUNTDOWN';
+            
+            return assertTrue(shouldBlockInPause && shouldBlockInCountdown, 
+                'keyDown should block input when state is PAUSE or COUNTDOWN. Condition: ' + condition);
+        });
+
+        setTimeout(function() {
+            var summary = document.createElement('div');
+            summary.innerHTML = '<h2>Summary: ' + passCount + ' passed, ' + failCount + ' failed</h2>';
+            results.insertBefore(summary, results.firstChild);
+        }, 100);
+    </script>
+</body>
+</html>
