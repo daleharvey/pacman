@@ -379,6 +379,15 @@ Pacman.User = function (game, map) {
         return onWholeSquare(pos.y) && onWholeSquare(pos.x);
     };
 
+    function isNearGridSquare(pos) {
+        return isNearWholeSquare(pos.y) && isNearWholeSquare(pos.x);
+    };
+
+    function isNearWholeSquare(x) {
+        var rem = x % 10;
+        return rem <= 4 || rem >= 6;
+    };
+
     function isOnSamePlane(due, dir) { 
         return ((due === LEFT || due === RIGHT) && 
                 (dir === LEFT || dir === RIGHT)) || 
@@ -397,7 +406,7 @@ Pacman.User = function (game, map) {
             npos = getNewCoord(due, position);
             
             if (isOnSamePlane(due, direction) || 
-                (onGridSquare(position) && 
+                (isNearGridSquare(position) && 
                  map.isFloorSpace(next(npos, due)))) {
                 direction = due;
             } else {
@@ -431,7 +440,7 @@ Pacman.User = function (game, map) {
         block = map.block(nextWhole);        
         
         if ((isMidSquare(position.y) || isMidSquare(position.x)) &&
-            block === Pacman.BISCUIT || block === Pacman.PILL) {
+            (block === Pacman.BISCUIT || block === Pacman.PILL)) {
             
             map.setBlock(nextWhole, Pacman.EMPTY);           
             addScore((block === Pacman.BISCUIT) ? 10 : 50);
@@ -454,7 +463,7 @@ Pacman.User = function (game, map) {
 
     function isMidSquare(x) { 
         var rem = x % 10;
-        return rem > 3 || rem < 7;
+        return rem >= 4 && rem <= 6;
     };
 
     function calcAngle(dir, pos) { 
@@ -848,7 +857,7 @@ var PACMAN = (function () {
             audio.pause();
             map.draw(ctx);
             dialog("Paused");
-        } else if (state !== PAUSE) {   
+        } else if (state === PLAYING) {   
             return user.keyDown(e);
         }
         return true;
@@ -869,7 +878,7 @@ var PACMAN = (function () {
     
     function collided(user, ghost) {
         return (Math.sqrt(Math.pow(ghost.x - user.x, 2) + 
-                          Math.pow(ghost.y - user.y, 2))) < 10;
+                          Math.pow(ghost.y - user.y, 2))) < 8;
     };
 
     function drawFooter() {
@@ -906,8 +915,22 @@ var PACMAN = (function () {
     }
 
     function redrawBlock(pos) {
-        map.drawBlock(Math.floor(pos.y/10), Math.floor(pos.x/10), ctx);
-        map.drawBlock(Math.ceil(pos.y/10), Math.ceil(pos.x/10), ctx);
+        var y = Math.round(pos.y / 10);
+        var x = Math.round(pos.x / 10);
+        map.drawBlock(y, x, ctx);
+    }
+
+    function redrawBlockArea(oldPos, newPos) {
+        var minY = Math.floor(Math.min(oldPos.y, newPos.y) / 10);
+        var maxY = Math.ceil(Math.max(oldPos.y, newPos.y) / 10);
+        var minX = Math.floor(Math.min(oldPos.x, newPos.x) / 10);
+        var maxX = Math.ceil(Math.max(oldPos.x, newPos.x) / 10);
+        
+        for (var y = minY; y <= maxY; y++) {
+            for (var x = minX; x <= maxX; x++) {
+                map.drawBlock(y, x, ctx);
+            }
+        }
     }
 
     function mainDraw() { 
@@ -921,10 +944,11 @@ var PACMAN = (function () {
         }
         u = user.move(ctx);
         
+        // Redraw the area covering both old and new positions to prevent ghosting
         for (i = 0, len = ghosts.length; i < len; i += 1) {
-            redrawBlock(ghostPos[i].old);
+            redrawBlockArea(ghostPos[i].old, ghostPos[i]["new"]);
         }
-        redrawBlock(u.old);
+        redrawBlockArea(u.old, u["new"]);
         
         for (i = 0, len = ghosts.length; i < len; i += 1) {
             ghosts[i].draw(ctx);

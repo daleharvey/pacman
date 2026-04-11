@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Pacman Bug Fix Test Runner</title>
+    <style>
+        body {
+            font-family: monospace;
+            background: #000;
+            color: #0f0;
+            padding: 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        h1 {
+            color: #ff0;
+            text-align: center;
+        }
+        h2 {
+            color: #0ff;
+            border-bottom: 1px solid #0ff;
+            padding-bottom: 5px;
+        }
+        .test-result {
+            margin: 5px 0;
+            padding: 5px;
+        }
+        .pass {
+            color: #0f0;
+            background: #003300;
+        }
+        .fail {
+            color: #f00;
+            background: #330000;
+        }
+        .summary {
+            margin-top: 20px;
+            padding: 15px;
+            border: 2px solid #0f0;
+            font-size: 18px;
+        }
+        button {
+            background: #0f0;
+            color: #000;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            cursor: pointer;
+            margin: 10px 5px;
+            font-weight: bold;
+        }
+     ccc   button:hover {
+            background: #ff0;
+        }
+        #output {
+            white-space: pre-wrap;
+            margin-top: 20px;
+            background: #111;
+            padding: 15px;
+            border: 1px solid #333;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+        .bug-description {
+            background: #111;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 3px solid #ff0;
+        }
+        .fix-description {
+            background: #111;
+            padding: 15px;
+            margin: 10px 0;
+            border-left: 3px solid #0f0;
+        }
+        .controls {
+            text-align: center;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+    <h1>🎮 Pacman Bug Fix Test Runner</h1>
+    
+    <div class="bug-description">
+        <h3>Bug Descriptions:</h3>
+        <ul>
+            <li><strong>Bug 1:</strong> 玩家视觉上还没碰到幽灵，甚至隔着小半格距离，突然就判定死亡了</li>
+            <li><strong>Bug 2:</strong> 快撞到墙时预先按转弯键，根本没反应，必须等完全停住撞墙了才能转弯，手感非常僵硬</li>
+            <li><strong>Bug 3:</strong> 玩家离豆子还有明显距离时，豆子突然就消失了，分数也加上了，但视觉完全不对</li>
+            <li><strong>Bug 4:</strong> 3、2、1倒计时还没结束，玩家就可以偷偷按方向键，游戏一开始马上就冲出去，对幽灵不公平</li>
+            <li><strong>Bug 5 (引入):</strong> 修复上述bug后，吃豆人移动时会在屏幕上留下残影</li>
+        </ul>
+    </div>
+    
+    <div class="fix-description">
+        <h3>Fixes Applied:</h3>
+        <ul>
+            <li><strong>Fix 1:</strong> 碰撞判定阈值从 10 改为 8 (collided函数)</li>
+            <li><strong>Fix 2:</strong> 新增 isNearWholeSquare 函数，允许在距离格子4像素内转弯</li>
+            <li><strong>Fix 3:</strong> isMidSquare 逻辑从 <code>rem > 3 || rem < 7</code> 改为 <code>rem >= 4 && rem <= 6</code></li>
+            <li><strong>Fix 4:</strong> keyDown 输入检查从 <code>state !== PAUSE</code> 改为 <code>state === PLAYING</code></li>
+            <li><strong>Fix 5:</strong> 修复运算符优先级bug，添加括号 <code>(block === BISCUIT || block === PILL)</code></li>
+            <li><strong>Fix 6:</strong> redrawBlock 使用 Math.round 替代 floor/ceil</li>
+            <li><strong>Fix 7:</strong> 新增 redrawBlockArea 函数，重绘覆盖旧位置到新位置的整个区域，修复吃豆人和鬼魂的残影问题</li>
+        </ul>
+    </div>
+
+    <div class="controls">
+        <button onclick="runAllTests()">▶ Run All Tests</button>
+        <button onclick="clearOutput()">🗑 Clear Output</button>
+        <button onclick="window.open('index.html')">🎮 Play Game</button>
+    </div>
+    
+    <div id="output"></div>
+
+    <script src="test-framework.js"></script>
+    <script src="pacman.test.js"></script>
+    <script>
+        var outputDiv = document.getElementById('output');
+        var originalLog = console.log;
+        
+        console.log = function() {
+            var args = Array.prototype.slice.call(arguments);
+            var message = args.join(' ');
+            outputDiv.innerHTML += escapeHtml(message) + '\n';
+            originalLog.apply(console, args);
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+        };
+        
+        function escapeHtml(text) {
+            var div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function runAllTests() {
+            outputDiv.innerHTML = '<h2>Running Tests...</h2>\n';
+            var results = TestFramework.runTests();
+            
+            // Add summary styling
+            var summaryDiv = document.createElement('div');
+            summaryDiv.className = 'summary';
+            summaryDiv.innerHTML = '<strong>Test Summary:</strong><br>' +
+                'Total: ' + (results.passed + results.failed) + '<br>' +
+                '<span class="pass">Passed: ' + results.passed + '</span><br>' +
+                '<span class="' + (results.failed > 0 ? 'fail' : 'pass') + '">Failed: ' + results.failed + '</span>';
+            
+            outputDiv.appendChild(summaryDiv);
+            
+            if (results.failed === 0) {
+                outputDiv.innerHTML += '\n<span class="pass">✓ All tests passed! All bugs have been fixed.</span>';
+            } else {
+                outputDiv.innerHTML += '\n<span class="fail">✗ Some tests failed. Please review the fixes.</span>';
+            }
+        }
+        
+        function clearOutput() {
+            outputDiv.innerHTML = '';
+        }
+        
+        // Auto-run tests on load
+        window.onload = function() {
+            console.log('Test Runner Ready');
+            console.log('Click "Run All Tests" to verify all bug fixes');
+        };
+    </script>
+</body>
+</html>
