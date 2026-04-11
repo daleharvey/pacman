@@ -414,7 +414,13 @@ Pacman.User = function (game, map) {
         }
 
         if (direction === NONE) {
-            return {"new" : position, "old" : position};
+            npos = getNewCoord(due, position);
+            if (due !== direction && onGridSquare(position) && 
+                map.isFloorSpace(next(npos, due))) {
+                direction = due;
+            } else {
+                return {"new" : position, "old" : position};
+            }
         }
         
         if (npos.y === 100 && npos.x >= 190 && direction === RIGHT) {
@@ -454,7 +460,7 @@ Pacman.User = function (game, map) {
 
     function isMidSquare(x) { 
         var rem = x % 10;
-        return rem > 3 || rem < 7;
+        return rem > 3 && rem < 7;
     };
 
     function calcAngle(dir, pos) { 
@@ -848,7 +854,7 @@ var PACMAN = (function () {
             audio.pause();
             map.draw(ctx);
             dialog("Paused");
-        } else if (state !== PAUSE) {   
+        } else if (state !== PAUSE && state !== COUNTDOWN) {   
             return user.keyDown(e);
         }
         return true;
@@ -869,7 +875,7 @@ var PACMAN = (function () {
     
     function collided(user, ghost) {
         return (Math.sqrt(Math.pow(ghost.x - user.x, 2) + 
-                          Math.pow(ghost.y - user.y, 2))) < 10;
+                          Math.pow(ghost.y - user.y, 2))) < 6;
     };
 
     function drawFooter() {
