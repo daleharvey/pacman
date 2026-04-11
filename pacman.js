@@ -379,6 +379,12 @@ Pacman.User = function (game, map) {
         return onWholeSquare(pos.y) && onWholeSquare(pos.x);
     };
 
+    function nearGridSquare(pos) {
+        var remY = Math.abs(pos.y % 10),
+            remX = Math.abs(pos.x % 10);
+        return (remY <= 3 || remY >= 7) && (remX <= 3 || remX >= 7);
+    };
+
     function isOnSamePlane(due, dir) { 
         return ((due === LEFT || due === RIGHT) && 
                 (dir === LEFT || dir === RIGHT)) || 
@@ -397,7 +403,7 @@ Pacman.User = function (game, map) {
             npos = getNewCoord(due, position);
             
             if (isOnSamePlane(due, direction) || 
-                (onGridSquare(position) && 
+                (nearGridSquare(position) && 
                  map.isFloorSpace(next(npos, due)))) {
                 direction = due;
             } else {
@@ -454,7 +460,7 @@ Pacman.User = function (game, map) {
 
     function isMidSquare(x) { 
         var rem = x % 10;
-        return rem > 3 || rem < 7;
+        return rem >= 4 && rem <= 6;
     };
 
     function calcAngle(dir, pos) { 
@@ -645,6 +651,10 @@ Pacman.Map = function (size) {
     };
     
     function drawBlock(y, x, ctx) {
+
+        if (y < 0 || y >= height || x < 0 || x >= width) {
+            return;
+        }
 
         var layout = map[y][x];
 
@@ -848,7 +858,7 @@ var PACMAN = (function () {
             audio.pause();
             map.draw(ctx);
             dialog("Paused");
-        } else if (state !== PAUSE) {   
+        } else if (state === PLAYING) {   
             return user.keyDown(e);
         }
         return true;
@@ -869,7 +879,7 @@ var PACMAN = (function () {
     
     function collided(user, ghost) {
         return (Math.sqrt(Math.pow(ghost.x - user.x, 2) + 
-                          Math.pow(ghost.y - user.y, 2))) < 10;
+                          Math.pow(ghost.y - user.y, 2))) < 5;
     };
 
     function drawFooter() {
@@ -906,8 +916,13 @@ var PACMAN = (function () {
     }
 
     function redrawBlock(pos) {
-        map.drawBlock(Math.floor(pos.y/10), Math.floor(pos.x/10), ctx);
-        map.drawBlock(Math.ceil(pos.y/10), Math.ceil(pos.x/10), ctx);
+        var px = Math.round(pos.x / 10);
+        var py = Math.round(pos.y / 10);
+        map.drawBlock(py, px, ctx);
+        map.drawBlock(py - 1, px, ctx);
+        map.drawBlock(py + 1, px, ctx);
+        map.drawBlock(py, px - 1, ctx);
+        map.drawBlock(py, px + 1, ctx);
     }
 
     function mainDraw() { 
