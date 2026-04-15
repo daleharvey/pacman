@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Pacman Bug Fix Tests</title>
+    <style>
+        body {
+            font-family: monospace;
+            background: #000;
+            color: #0f0;
+            padding: 20px;
+        }
+        h1 {
+            color: #ff0;
+        }
+        .test-result {
+            margin: 5px 0;
+        }
+        .pass {
+            color: #0f0;
+        }
+        .fail {
+            color: #f00;
+        }
+        .summary {
+            margin-top: 20px;
+            padding: 10px;
+            border: 1px solid #0f0;
+        }
+        button {
+            background: #0f0;
+            color: #000;
+            border: none;
+            padding: 10px 20px;
+            font-size: 16px;
+            cursor: pointer;
+            margin: 10px 0;
+        }
+        button:hover {
+            background: #ff0;
+        }
+        #output {
+            white-space: pre-wrap;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <h1>Pacman Bug Fix Tests</h1>
+    <p>Tests for verifying bug fixes in the Pacman game</p>
+    <button onclick="runAllTests()">Run Tests</button>
+    <div id="output"></div>
+
+    <script src="test-framework.js"></script>
+    <script src="pacman.test.js"></script>
+    <script>
+        // Override console.log to display in page
+        var outputDiv = document.getElementById('output');
+        var originalLog = console.log;
+        
+        console.log = function() {
+            var args = Array.prototype.slice.call(arguments);
+            var message = args.join(' ');
+            outputDiv.innerHTML += message + '\n';
+            originalLog.apply(console, args);
+        };
+        
+        function runAllTests() {
+            outputDiv.innerHTML = '';
+            TestFramework.runTests();
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "name": "pacman-kimi",
+  "version": "1.0.0",
+  "description": "Classic Pacman game in HTML5",
+  "scripts": {
+    "test": "jest"
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "jest-environment-jsdom": "^29.7.0"
+  },
+  "jest": {
+    "testEnvironment": "jsdom"
+  }
+}
