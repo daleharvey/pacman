@@ -293,14 +293,34 @@ Pacman.User = function (game, map) {
 
     function addScore(nScore) { 
         score += nScore;
+    
+        var stored = localStorage.getItem("highScore");
+        var highScore = stored ? parseInt(stored, 10) : 0;
+    
+        if (isNaN(highScore)) {
+            highScore = 0;
+        }
+    
+        if (score > highScore) {
+            localStorage.setItem("highScore", score);
+        }
+    
         if (score >= 10000 && score - nScore < 10000) { 
             lives += 1;
         }
-    };
+    }
+
 
     function theScore() { 
         return score;
     };
+
+
+    function theHighScore() {
+        return localStorage["highScore"] 
+            ? parseInt(localStorage["highScore"]) 
+            : 0;
+    }
 
     function loseLife() { 
         lives -= 1;
@@ -521,6 +541,7 @@ Pacman.User = function (game, map) {
         "score"         : score,
         "addScore"      : addScore,
         "theScore"      : theScore,
+        "theHighScore"      : theHighScore,
         "keyDown"       : keyDown,
         "move"          : move,
         "newLevel"      : newLevel,
@@ -902,7 +923,8 @@ var PACMAN = (function () {
         ctx.fillStyle = "#FFFF00";
         ctx.font      = "14px BDCartoonShoutRegular";
         ctx.fillText("Score: " + user.theScore(), 30, textBase);
-        ctx.fillText("Level: " + level, 260, textBase);
+        ctx.fillText("High: " + user.theHighScore(), 240, textBase);
+        ctx.fillText("Level: " + level, 340, textBase);
     }
 
     function redrawBlock(pos) {
